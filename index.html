@@ -439,7 +439,7 @@ tr.slot td{border-top:2px solid var(--line)}
     </div>
     <div class="admin" id="orgT">
       <div class="note warn" id="orgNo" hidden>Este torneio é de outro organizador. Escolha um dos seus torneios acima.</div>
-      <div class="row" style="justify-content:space-between"><h2 id="orgTitle" style="margin:0"></h2><div class="row"><a class="btn" href="#" data-go="telao">Modo telão</a><button type="button" class="hot" data-sumula="1">Baixar súmulas</button><button type="button" class="alt" id="bConc"></button></div><a class="btn alt" style="background:var(--card);color:var(--ink);border:1px solid var(--line)" href="#" data-go="resumo">Ver página do torneio</a></div>
+      <div class="row" style="justify-content:space-between"><h2 id="orgTitle" style="margin:0"></h2><div class="row"><a class="btn" href="#" data-go="telao">Modo telão</a><button type="button" class="hot" data-sumula="1">Baixar súmulas</button><button type="button" class="alt" id="bAb"></button><button type="button" class="alt" id="bConc"></button></div><a class="btn alt" style="background:var(--card);color:var(--ink);border:1px solid var(--line)" href="#" data-go="resumo">Ver página do torneio</a></div>
       <div class="box">
         <h3>Resultados</h3>
         <div id="resPend"></div>
@@ -638,7 +638,7 @@ function render(){
   $('#orgT').hidden=false;$('#orgNo').hidden=true;
   if(view==='organizar'&&found&&!admin){$('#orgNo').hidden=false;[...$('#orgT').children].forEach(c=>{if(c.id!=='orgNo')c.hidden=true});}
   else [...$('#orgT').children].forEach(c=>{if(c.id!=='orgNo')c.hidden=false});
-  if(view==='organizar'&&found){const d=isDone(tid);$('#bConc').textContent=d?'Reabrir torneio':'Marcar como concluído';}
+  if(view==='organizar'&&found){const d=isDone(tid);$('#bConc').textContent=d?'Reabrir torneio':'Marcar como concluído';$('#bAb').textContent=cfg.abertas?'Encerrar inscrições':'Reabrir inscrições';}
   if(!inT){if(view==='inicio')$('#tNome').innerHTML='Seu torneio <em>organizado</em> em minutos';else $('#tNome').textContent='Próximos torneios';document.title=SITE;$('#tDesc').textContent=view==='inicio'?'Inscrições online, grupos equilibrados, chave mata-mata, horários por mesa e placar ao vivo. Tudo num só lugar, direto do celular.':'Toque num torneio para ver os detalhes e se inscrever.';
     $('#tMeta').innerHTML='';$('#status').hidden=true;renderHome();return;}
   if(ready&&!found){$('#v-'+view).hidden=true;$('#v-campeonatos').hidden=false;$('#tList').innerHTML='<div class="empty">Esse torneio não existe mais. Veja a lista de torneios.</div>';$('#tNome').textContent=SITE;return;}
@@ -1028,6 +1028,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cred
 $('#fPlanos').addEventListener('submit',async e=>{e.preventDefault();const m=$('#msgPlanos');
   const itens=$('#pTxt').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const[nome,preco='',tq='']=l.split(';').map(x=>x.trim());const mt=/(avulso|assinatura)\D*(\d+)/i.exec(tq)||[];return{nome:(nome||'Plano').slice(0,60),preco:preco.slice(0,40),tipo:(mt[1]||'avulso').toLowerCase(),qtd:Math.max(1,+mt[2]||1)}}).slice(0,8);
   try{await db.doc('site/planos').set({whatsapp:$('#pWa').value.replace(/\D/g,''),itens:itens.length?itens:DEF_PLANOS.itens});m.textContent='Salvo.';m.className='ok';}catch{m.textContent='Não foi possível salvar.';m.className='err';}});
+$('#bAb').addEventListener('click',async()=>{if(!admin||!tid)return;const ab=!cfg.abertas;try{await db.doc('torneios/'+tid).update({abertas:ab});$('#cAb').checked=ab;}catch{}});
 $('#bConc').addEventListener('click',async()=>{if(!admin||!tid)return;try{await db.doc('torneios/'+tid).update({concluido:!isDone(tid)});}catch{}});
 
 /* ---------- data ---------- */

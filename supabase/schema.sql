@@ -39,7 +39,7 @@ $$;
 
 create or replace function public.can_manage(tid text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select is_owner() or (auth.uid() is not null and tdono(tid) = auth.uid()::text)
+  select coalesce(is_owner() or (auth.uid() is not null and tdono(tid) = auth.uid()::text), false)
 $$;
 
 -- Pode criar torneio? Dono do site sempre; organizador precisa de conta e de crédito
@@ -134,6 +134,15 @@ begin
         if (case when TG_OP = 'UPDATE' then OLD.data->'torneios'->k else null end) is distinct from (NEW.data->'torneios'->k)
            and not can_manage(k) then
           raise exception 'sem permissão' using errcode = 'P0001'; end if;
+      end loop;
+    else
+      -- A própria inscrição: com as inscrições encerradas, o jogador só pode cancelar (o organizador continua podendo inscrever).
+      for k in select x from jsonb_object_keys(coalesce(NEW.data->'torneios', '{}'::jsonb)) x loop
+        if jsonb_typeof(NEW.data->'torneios'->k) = 'object'
+           and (case when TG_OP = 'UPDATE' then OLD.data->'torneios'->k else null end) is distinct from (NEW.data->'torneios'->k)
+           and not can_manage(k)
+           and coalesce((select (data->>'abertas')::boolean from docs where path = 'torneios/' || k), true) = false then
+          raise exception 'inscrições encerradas' using errcode = 'P0001'; end if;
       end loop;
     end if;
 

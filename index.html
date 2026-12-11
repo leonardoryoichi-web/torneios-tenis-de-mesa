@@ -737,8 +737,14 @@ const tm=(c,k)=>{const a=AG.map[c+'|'+k];return a?hhmm(a.t)+' · Mesa '+a.mesa:'
 function agenda(){
   const M=Math.max(1,+cfg.mesas||1),D=+cfg.duracao||20,[h0,m0]=String(cfg.inicio||'09:00').split(':').map(Number),T0=(h0||0)*60+(m0||0);
   const slots=[];const busy=[];
+  // Mesma pessoa em várias categorias (ex.: Masculino + Sub-21 + dupla) tem inscrições diferentes.
+  // Por isso o conflito é checado pela pessoa: primeiro nome + clube. Duplas "NOME - Fulano / Ciclano" contam os dois.
+  const pk={};const pessoas=(id,c)=>{const k=c+'|'+id;if(pk[k])return pk[k];const ch=chaves[c];
+    const nome=String(pName(id,ch)||''),clube=String(pClub(id,ch)||'');
+    const partes=/ - .*\//.test(nome)?nome.split(' - ').slice(1).join(' - ').split('/'):[nome];
+    return pk[k]=partes.map(x=>{const m=/\(([^)]*)\)/.exec(x);const cl=m?m[1]:clube;const pn=x.replace(/\(.*?\)/g,'').trim().split(/\s+/)[0]||id;return slug(pn)+'|'+slug(cl||'-');});};
   const place=(it,min)=>{let s=min;for(;;s++){slots[s]=slots[s]||[];busy[s]=busy[s]||new Set();
-      const ps=[it.a,it.b].filter(x=>x&&x!=='?');
+      const ps=[it.a,it.b].filter(x=>x&&x!=='?').flatMap(x=>pessoas(x,it.c));
       if(slots[s].length<M&&!ps.some(p=>busy[s].has(p))){slots[s].push(it);ps.forEach(p=>busy[s].add(p));it.s=s;return s;}}};
   const gi=[];const endG={};
   cats().forEach((cn,ci)=>{const c=slug(cn),ch=chaves[c];if(!ch||!ch.grupos)return;

@@ -1,0 +1,140 @@
+// Camada de dados do site: liga a página ao Supabase.
+// A página foi escrita com uma API de documentos (doc/collection/onSnapshot);
+// este arquivo implementa essa API em cima da tabela "docs" do Supabase.
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+
+const $ = s => document.querySelector(s);
+const configured = SUPABASE_URL && SUPABASE_ANON_KEY;
+const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+let session = null;
+if (sb) {
+  const { data } = await sb.auth.getSession();
+  session = data.session;
+  sb.auth.onAuthStateChange((ev, s) => {
+    const before = session && session.user.id;
+    session = s;
+    if ((s && s.user.id) !== before) location.reload();
+  });
+}
+const uid = session ? session.user.id : null;
+
+/* ---------- cache + tempo real ---------- */
+const rows = new Map();          // path -> data
+const colSubs = new Map();       // col -> Set(cb)
+const docSubs = new Map();       // path -> Set(cb)
+const loadedCols = new Set();
+const colOf = p => p.split('/')[0];
+const snapDoc = p => ({ id: p.split('/').slice(1).join('/'), exists: rows.has(p), data: () => rows.get(p), metadata: { fromCache: false, hasPendingWrites: false } });
+const snapCol = c => {
+  const docs = [...rows.keys()].filter(p => colOf(p) === c).sort().map(snapDoc);
+  return { docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false, hasPendingWrites: false } };
+};
+function notify(p) {
+  (docSubs.get(p) || []).forEach(cb => cb(snapDoc(p)));
+  if (loadedCols.has(colOf(p))) (colSubs.get(colOf(p)) || []).forEach(cb => cb(snapCol(colOf(p))));
+}
+function put(p, data) { if (data == null) rows.delete(p); else rows.set(p, data); notify(p); }
+
+if (sb) {
+  sb.channel('docs').on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, pl => {
+    if (pl.eventType === 'DELETE') { const p = pl.old && pl.old.path; if (p) put(p, null); }
+    else if (pl.new && pl.new.path) put(pl.new.path, pl.new.data);
+  }).subscribe();
+}
+
+const err = (code, message) => Object.assign(new Error(message), { code });
+async function check(res) {
+  if (res.error) {
+    const m = res.error.message || '';
+    throw err(/permiss|denied|not allowed|negad/i.test(m) || res.error.code === '42501' || res.error.code === 'P0001' ? 'invalid_argument' : 'unavailable', m);
+  }
+  return res.data;
+}
+
+function docRef(path) {
+  return {
+    id: path.split('/').pop(), path,
+    async get() { const d = await check(await sb.from('docs').select('data').eq('path', path).maybeSingle()); if (d) rows.set(path, d.data); else rows.delete(path); return snapDoc(path); },
+    async set(data) { await check(await sb.from('docs').upsert({ path, data }, { onConflict: 'path' })); put(path, JSON.parse(JSON.stringify(data))); },
+    async update(patch) { const d = await check(await sb.rpc('doc_merge', { p_path: path, p_patch: patch })); put(path, d); },
+    async delete() { await check(await sb.from('docs').delete().eq('path', path)); put(path, null); },
+    onSnapshot(next, onErr) {
+      if (!docSubs.has(path)) docSubs.set(path, new Set());
+      docSubs.get(path).add(next);
+      this.get().then(s => next(s)).catch(e => onErr && onErr(e));
+      return () => docSubs.get(path).delete(next);
+    },
+    collection(sub) { return colRef(path + '/' + sub); }
+  };
+}
+function colRef(col) {
+  return {
+    path: col,
+    doc: id => docRef(col + '/' + (id || crypto.randomUUID())),
+    async add(data) { const r = docRef(col + '/' + crypto.randomUUID()); await r.set(data); return r; },
+    async get() { await loadCol(col); return snapCol(col); },
+    onSnapshot(next, onErr) {
+      if (!colSubs.has(col)) colSubs.set(col, new Set());
+      colSubs.get(col).add(next);
+      loadCol(col).then(() => next(snapCol(col))).catch(e => onErr && onErr(e));
+      return () => colSubs.get(col).delete(next);
+    }
+  };
+}
+async function loadCol(col) {
+  const data = await check(await sb.from('docs').select('path,data').eq('col', col).limit(10000));
+  [...rows.keys()].filter(p => colOf(p) === col).forEach(p => rows.delete(p));
+  data.forEach(r => rows.set(r.path, r.data));
+  loadedCols.add(col);
+}
+const db = sb ? { doc: docRef, collection: colRef } : null;
+
+/* ---------- usuário ---------- */
+let isOwner = false;
+if (sb && uid) {
+  const r = await sb.from('site_admins').select('user_id').eq('user_id', uid).maybeSingle();
+  isOwner = !!(r.data);
+}
+const user = {
+  id: async () => uid,
+  me: async () => ({ id: uid }),
+  canEdit: async () => !!uid,
+  isOwner: async () => isOwner,
+  can: async () => !!uid
+};
+
+/* ---------- downloads ---------- */
+const downloads = {
+  async save({ filename, data }) {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: filename.endsWith('.html') ? 'text/html' : 'application/octet-stream' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    return { status: 'saved' };
+  }
+};
+
+/* ---------- entrar / sair ---------- */
+const email = session && session.user.email;
+window.authHtml = () => uid
+  ? `<a href="#" data-logout title="${String(email || '').replace(/[&<>"']/g, '')}">Sair</a>`
+  : `<a href="#" data-login>Entrar</a>`;
+window.openLogin = msg => { $('#lMsg').textContent = msg || 'Digite seu e-mail. Vamos mandar um link para você entrar, sem senha.'; $('#lRes').textContent = ''; $('#ovL').hidden = false; $('#lEmail').focus(); };
+document.addEventListener('click', async e => {
+  if (e.target.closest('[data-login]')) { e.preventDefault(); window.openLogin(); }
+  if (e.target.closest('[data-logout]')) { e.preventDefault(); await sb.auth.signOut(); location.reload(); }
+});
+$('#lCancel').addEventListener('click', () => { $('#ovL').hidden = true; });
+$('#fLogin').addEventListener('submit', async e => {
+  e.preventDefault(); const res = $('#lRes');
+  if (!sb) { res.textContent = 'O site ainda não está ligado ao banco de dados.'; return; }
+  res.textContent = 'Enviando…'; res.className = 'muted';
+  const { error } = await sb.auth.signInWithOtp({ email: $('#lEmail').value.trim(), options: { emailRedirectTo: location.origin + location.pathname + location.hash } });
+  if (error) { res.textContent = 'Não foi possível enviar: ' + error.message; res.className = 'err'; }
+  else { res.textContent = 'Pronto! Abra seu e-mail e clique no link para entrar.'; res.className = 'ok'; }
+});
+
+window.claude = { use: async name => name === 'db' ? db : name === 'user' ? user : name === 'downloads' ? downloads : null };
+window.__claudeResolve();
+dispatchEvent(new HashChangeEvent('hashchange'));

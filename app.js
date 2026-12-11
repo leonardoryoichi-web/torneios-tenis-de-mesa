@@ -19,10 +19,12 @@ if (sb) {
   sb.auth.onAuthStateChange((ev, s) => {
     const before = session && session.user.id;
     session = s;
+    if (window.__semRecarregar) return;
     if ((s && s.user.id) !== before) location.reload();
   });
 }
 const uid = session ? session.user.id : null;
+const anon = !!(session && session.user.is_anonymous);
 
 /* ---------- cache + tempo real ---------- */
 const rows = new Map();          // path -> data
@@ -104,7 +106,7 @@ if (sb && uid) {
 const user = {
   id: async () => uid,
   me: async () => ({ id: uid }),
-  canEdit: async () => !!uid,
+  canEdit: async () => !!uid && !anon,
   isOwner: async () => isOwner,
   can: async () => !!uid
 };
@@ -121,24 +123,32 @@ const downloads = {
 
 /* ---------- entrar / sair ---------- */
 const email = session && session.user.email;
-window.authHtml = () => uid
+window.authHtml = () => uid && !anon
   ? `<a href="#" data-logout title="${String(email || '').replace(/[&<>"']/g, '')}">Sair</a>`
   : `<a href="#" data-login="org">Área do organizador</a><a href="#" data-login>Entrar</a>`;
-window.openLogin = msg => { $('#lMsg').textContent = msg || 'Digite seu e-mail. Vamos mandar um link para você entrar, sem senha.'; $('#lRes').textContent = ''; $('#ovL').hidden = false; $('#lEmail').focus(); };
+window.openLogin = msg => { $('#lMsg').textContent = msg || 'Entre com o e-mail e a senha da sua conta de organizador.'; $('#lRes').textContent = ''; $('#ovL').hidden = false; $('#lEmail').focus(); };
+// Jogador se inscreve sem conta: cria um acesso anônimo neste aparelho (não manda e-mail).
+window.anonUid = async () => {
+  if (!sb) return null;
+  window.__semRecarregar = true;
+  const { data, error } = await sb.auth.signInAnonymously();
+  if (error) { window.__semRecarregar = false; throw err('unavailable', error.message); }
+  return data.user.id;
+};
 document.addEventListener('click', async e => {
   const lg = e.target.closest('[data-login]');
-  if (lg) { e.preventDefault(); window.openLogin(lg.dataset.login === 'org' ? 'Para organizar torneios, entre com seu e-mail. Vamos mandar um link para você entrar, sem senha.' : ''); }
+  if (lg) { e.preventDefault(); window.openLogin(lg.dataset.login === 'org' ? 'Área do organizador: entre com o e-mail e a senha que você recebeu.' : ''); }
   if (e.target.closest('[data-logout]')) { e.preventDefault(); await sb.auth.signOut(); location.reload(); }
 });
 $('#lCancel').addEventListener('click', () => { $('#ovL').hidden = true; });
 $('#fLogin').addEventListener('submit', async e => {
   e.preventDefault(); const res = $('#lRes');
   if (!sb) { res.textContent = 'O site ainda não está ligado ao banco de dados.'; return; }
-  res.textContent = 'Enviando…'; res.className = 'muted';
-  const { error } = await sb.auth.signInWithOtp({ email: $('#lEmail').value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
-  try { localStorage.setItem('voltarPara', location.hash || ''); } catch {}
-  if (error) { res.textContent = 'Não foi possível enviar: ' + error.message; res.className = 'err'; }
-  else { res.textContent = 'Pronto! Abra seu e-mail e clique no link para entrar.'; res.className = 'ok'; }
+  res.textContent = 'Entrando…'; res.className = 'muted';
+  if (anon) await sb.auth.signOut({ scope: 'local' });
+  const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lSenha').value });
+  if (error) { res.textContent = /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar: ' + error.message; res.className = 'err'; return; }
+  location.hash = '#organizar'; location.reload();
 });
 
 window.claude = { use: async name => name === 'db' ? db : name === 'user' ? user : name === 'downloads' ? downloads : null };

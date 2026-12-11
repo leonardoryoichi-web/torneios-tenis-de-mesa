@@ -89,6 +89,9 @@ begin
   if u is null and session_user not in ('authenticator', 'anon', 'authenticated') then return coalesce(NEW, OLD); end if;
   if u is null then raise exception 'entre na sua conta' using errcode = 'P0001'; end if;
   if is_owner() then return coalesce(NEW, OLD); end if;
+  -- Jogador sem conta (acesso anônimo): só pode mexer na própria inscrição.
+  if coalesce((auth.jwt()->>'is_anonymous')::boolean, false) and (r.col <> 'inscricoes' or r.id <> u) then
+    raise exception 'sem permissão' using errcode = 'P0001'; end if;
 
   if r.col = 'torneios' then
     if TG_OP = 'INSERT' then

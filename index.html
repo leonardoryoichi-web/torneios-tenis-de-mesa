@@ -801,7 +801,7 @@ function showFallback(){const f=$('#fallback');f.hidden=false;$('#bInsc').hidden
 $('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(regText());$('#copy').textContent='Copiado!';}catch{$('#copy').textContent='Não deu para copiar';}setTimeout(()=>$('#copy').textContent='Copiar texto da inscrição',2500);});
 $('#fInsc').addEventListener('submit',async e=>{e.preventDefault();const msg=$('#msgInsc');
   const nome=$('#iNome').value.trim();if(!nome){msg.textContent='Preencha seu nome.';return;}
-  if(!uid&&window.openLogin){window.openLogin('Entre com seu e-mail para confirmar a inscrição. Depois é só enviar o formulário de novo.');return;}
+  if(!uid&&window.anonUid){msg.textContent='Salvando…';msg.className='muted';try{uid=await window.anonUid();}catch{msg.textContent='Não foi possível salvar agora. Tente de novo.';msg.className='err';return;}}
   if(!db||!uid||canWrite===false){showFallback();msg.textContent='';return;}
   const norm=x=>slug(x||'');const dup=insc.find(p=>norm(p.nome)===norm(nome)&&(admin||p.id!==uid));
   if(dup){msg.textContent=`Já existe uma inscrição com o nome ${nome} neste torneio.`;msg.className='err';return;}
@@ -883,10 +883,11 @@ const timer=setTimeout(()=>{if(!ready)conn.textContent='Ainda não foi possível
 <div class="ov" id="ovL" hidden>
   <form class="dlg" id="fLogin">
     <h3>Entrar</h3>
-    <p class="muted" id="lMsg" style="margin:0">Digite seu e-mail. Vamos mandar um link para você entrar, sem senha.</p>
+    <p class="muted" id="lMsg" style="margin:0">Entre com o e-mail e a senha da sua conta de organizador.</p>
     <label>E-mail<input id="lEmail" type="email" required autocomplete="email"></label>
+    <label>Senha<input id="lSenha" type="password" required autocomplete="current-password"></label>
     <span id="lRes"></span>
-    <div class="row"><button type="submit" class="hot">Enviar link</button><button type="button" class="alt" id="lCancel">Cancelar</button></div>
+    <div class="row"><button type="submit" class="hot">Entrar</button><button type="button" class="alt" id="lCancel">Cancelar</button></div>
   </form>
 </div>
 <script type="module" src="app.js"></script>

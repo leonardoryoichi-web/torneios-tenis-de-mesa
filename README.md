@@ -39,3 +39,9 @@ Site para organizar torneios de tênis de mesa: inscrições, grupos, mata-mata,
 - `config.js`: endereço e chave pública do seu projeto Supabase.
 - `supabase/schema.sql`: tabelas, regras de segurança e tempo real.
 - `supabase/seed.sql`: torneios copiados do site antigo.
+
+## Contas sem e-mail (modo manual)
+- Jogadores se inscrevem sem conta. Para isso, ligue Authentication → Sign In / Providers → "Allow anonymous sign-ins".
+- Organizadores entram com e-mail e senha. Crie cada um em Authentication → Users → Add user → Create new user, marcando "Auto Confirm User". Nenhum e-mail é enviado.
+- Para definir a senha de uma conta que já existe, rode no SQL Editor:
+  `update auth.users set encrypted_password = extensions.crypt('SENHA', extensions.gen_salt('bf')) where email = 'EMAIL';`

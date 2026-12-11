@@ -119,10 +119,11 @@ const downloads = {
 const email = session && session.user.email;
 window.authHtml = () => uid
   ? `<a href="#" data-logout title="${String(email || '').replace(/[&<>"']/g, '')}">Sair</a>`
-  : `<a href="#" data-login>Entrar</a>`;
+  : `<a href="#" data-login="org">Área do organizador</a><a href="#" data-login>Entrar</a>`;
 window.openLogin = msg => { $('#lMsg').textContent = msg || 'Digite seu e-mail. Vamos mandar um link para você entrar, sem senha.'; $('#lRes').textContent = ''; $('#ovL').hidden = false; $('#lEmail').focus(); };
 document.addEventListener('click', async e => {
-  if (e.target.closest('[data-login]')) { e.preventDefault(); window.openLogin(); }
+  const lg = e.target.closest('[data-login]');
+  if (lg) { e.preventDefault(); window.openLogin(lg.dataset.login === 'org' ? 'Para organizar torneios, entre com seu e-mail. Vamos mandar um link para você entrar, sem senha.' : ''); }
   if (e.target.closest('[data-logout]')) { e.preventDefault(); await sb.auth.signOut(); location.reload(); }
 });
 $('#lCancel').addEventListener('click', () => { $('#ovL').hidden = true; });

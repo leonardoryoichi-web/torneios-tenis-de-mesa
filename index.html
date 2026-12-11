@@ -476,6 +476,11 @@ tr.slot td{border-top:2px solid var(--line)}
             <label>Classificam por grupo<select id="cCla"><option>1</option><option selected>2</option><option>3</option></select></label>
             <label>Jogos em melhor de<select id="cSets"><option value="3">3 sets</option><option value="5" selected>5 sets</option><option value="7">7 sets</option></select></label>
           </div>
+          <fieldset style="border:1px solid var(--line);border-radius:10px;padding:12px 14px"><legend style="font-weight:600;padding:0 6px">Torneio em 2 dias <small class="muted">(opcional)</small></legend>
+            <div class="two"><label>Data do 2º dia<input id="cD2" type="date"></label><label>Primeiro jogo do 2º dia<input id="cD2i" type="time" value="09:00"></label></div>
+            <div id="cDias"></div>
+            <small class="muted">Deixe a data do 2º dia vazia para jogar tudo num dia só.</small>
+          </fieldset>
           <label class="chk"><input type="checkbox" id="cAb" checked> Inscrições abertas</label>
           <div class="row"><button type="submit">Salvar</button><span id="msgCfg"></span></div>
         </form>
@@ -640,7 +645,7 @@ function render(){
   if(!cats().some(c=>slug(c)===cat))cat=slug(cats()[0]);
   $('#status').hidden=false;
   $('#tNome').textContent=cfg.nome||DEF.nome;document.title=cfg.nome||DEF.nome;$('#tDesc').textContent='Inscreva-se, acompanhe os grupos e a chave mata-mata em tempo real.';
-  $('#tMeta').innerHTML=`<span>Data: <b>${esc(fmtDate(cfg.data))}</b></span><span>Local: <b>${esc(cfg.local||'a definir')}</b></span><span>Inscritos: <b>${insc.length}</b></span>`;
+  $('#tMeta').innerHTML=`<span>Data: <b>${esc(fmtDate(cfg.data))}${doisDias()?' e '+esc(fmtDate(cfg.dia2.data)):''}</b></span><span>Local: <b>${esc(cfg.local||'a definir')}</b></span><span>Inscritos: <b>${insc.length}</b></span>`;
   const st=$('#status');const dn=isDone(tid);if(admin&&dn&&watchedOk&&torneios[tid]&&torneios[tid].concluido===undefined)db.doc('torneios/'+tid).update({concluido:true}).catch(()=>{});st.textContent=dn?'Torneio concluído':cfg.abertas?'Inscrições abertas':'Inscrições encerradas';st.className='pill'+(cfg.abertas&&!dn?'':' off');
   // form
   const sel=$('#iCat'),cur=sel.value;sel.innerHTML=cats().map(c=>`<option value="${esc(slug(c))}">${esc(c)}</option>`).join('');if(cur)sel.value=cur;if(!sel.value)sel.selectedIndex=0;
@@ -732,10 +737,15 @@ function renderChave(){
 
 /* ---------- schedule ---------- */
 let AG={list:[],map:{}};
-const hhmm=min=>{const h=Math.floor(min/60),m=min%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
-const tm=(c,k)=>{const a=AG.map[c+'|'+k];return a?hhmm(a.t)+' · Mesa '+a.mesa:''};
+const hhmm=min=>{min=((min%1440)+1440)%1440;const h=Math.floor(min/60),m=min%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
+const doisDias=()=>!!(cfg.dia2&&cfg.dia2.data);
+const diaCurto=d=>{const iso=d?cfg.dia2.data:cfg.data;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return 'Dia '+(d+1);return new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.','');};
+const quando=it=>(doisDias()?diaCurto(it.t>=1440?1:0)+' ':'')+hhmm(it.t);
+const diaDe=(c,fase)=>{if(!doisDias())return 0;const d=(cfg.diaCat||{})[c]||{};const g=+d.g===2?1:0;return fase==='g'?g:Math.max(g,+d.m===2?1:0);};
+const tm=(c,k)=>{const a=AG.map[c+'|'+k];return a?quando(a)+' · Mesa '+a.mesa:''};
 function agenda(){
   const M=Math.max(1,+cfg.mesas||1),D=+cfg.duracao||20,[h0,m0]=String(cfg.inicio||'09:00').split(':').map(Number),T0=(h0||0)*60+(m0||0);
+  const [h1,m1]=String((cfg.dia2&&cfg.dia2.inicio)||cfg.inicio||'09:00').split(':').map(Number),T1=(h1||0)*60+(m1||0),S2=100000; // jogos do 2º dia começam no slot S2
   const slots=[];const busy=[];
   // Mesma pessoa em várias categorias (ex.: Masculino + Sub-21 + dupla) tem inscrições diferentes.
   // Por isso o conflito é checado pela pessoa: primeiro nome + clube. Duplas "NOME - Fulano / Ciclano" contam os dois.
@@ -753,37 +763,38 @@ function agenda(){
       for(let r=0;r<n-1;r++){for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x&&y){rk[x+'|'+y]=r;rk[y+'|'+x]=r;}}a.splice(1,0,a.pop());}
       g.jogos.forEach((m,mi)=>gi.push({c,cn,ci,a:m[0],b:m[1],key:'g'+gIdx+'-'+mi,fase:'Grupo '+(L[gIdx]||gIdx+1),res:(ch.res||{})['g'+gIdx+'-'+mi],o:[rk[m[0]+'|'+m[1]]||0,gIdx,ci,mi]}));});});
   gi.sort((x,y)=>x.o[0]-y.o[0]||x.o[2]-y.o[2]||x.o[1]-y.o[1]||x.o[3]-y.o[3]);
-  gi.forEach(it=>{const s=place(it,0);endG[it.c]=Math.max(endG[it.c]??-1,s);});
-  const ko=cats().map((cn,ci)=>{const c=slug(cn),ch=chaves[c];return ch&&ch.mata&&ch.mata.slots?{c,cn,ci,R:rodadas(ch.mata).rounds,next:(endG[c]??-1)+1}:null}).filter(Boolean);
+  gi.forEach(it=>{const s=place(it,diaDe(it.c,'g')?S2:0);endG[it.c]=Math.max(endG[it.c]??-1,s);});
+  const ko=cats().map((cn,ci)=>{const c=slug(cn),ch=chaves[c];return ch&&ch.mata&&ch.mata.slots?{c,cn,ci,R:rodadas(ch.mata).rounds,next:Math.max((endG[c]??-1)+1,diaDe(c,'m')?S2:0)}:null}).filter(Boolean);
   const maxR=Math.max(0,...ko.map(k=>k.R.length));
   for(let r=0;r<maxR;r++)ko.forEach(k=>{if(r>=k.R.length)return;let end=k.next-1;
     k.R[r].forEach(m=>{if(m.a===null||m.b===null)return;const it={c:k.c,cn:k.cn,ci:k.ci,a:m.a,b:m.b,key:m.key,fase:rName(k.R.length,r),res:m.res};end=Math.max(end,place(it,k.next));});
     k.next=end+1;});
   const list=[],map={};
-  slots.forEach((sl,s)=>(sl||[]).forEach((it,i)=>{it.t=T0+s*D;it.mesa=i+1;list.push(it);map[it.c+'|'+it.key]=it;}));
+  slots.forEach((sl,s)=>(sl||[]).forEach((it,i)=>{it.t=s>=S2?1440+T1+(s-S2)*D:T0+s*D;it.mesa=i+1;list.push(it);map[it.c+'|'+it.key]=it;}));
   return{list,map};
 }
 function renderHorarios(){
   const{list}=AG;const multi=cats().length>1;const M=+cfg.mesas||1;
-  $('#hrInfo').textContent=`${M} mesa${M>1?'s':''}, jogos a cada ${cfg.duracao||20} minutos, começando às ${cfg.inicio||'09:00'}. Os horários são uma previsão e podem atrasar.`;
+  $('#hrInfo').textContent=`${M} mesa${M>1?'s':''}, jogos a cada ${cfg.duracao||20} minutos, começando às ${cfg.inicio||'09:00'}${doisDias()?` no 1º dia e às ${cfg.dia2.inicio||cfg.inicio||'09:00'} no 2º dia`:''}. Os horários são uma previsão e podem atrasar.`;
   if(!list.length){$('#horarios').innerHTML='<div class="empty">A tabela aparece quando os grupos ou a chave forem gerados.</div>';return;}
-  let last=null;
+  let last=null,lastD=-1;
   $('#horarios').innerHTML=`<table class="stack"><thead><tr><th>Horário</th><th>Mesa</th>${multi?'<th>Categoria</th>':''}<th>Fase</th><th>Jogo</th><th class="n">Placar</th></tr></thead><tbody>${list.map(it=>{const ch=chaves[it.c];const nm=x=>x==='?'?'a definir':esc(pName(x,ch));
-    const row=`<tr class="${it.t!==last&&last!==null?'slot':''}"><td><b>${hhmm(it.t)}</b></td><td>${it.mesa}</td>${multi?`<td>${esc(it.cn)}</td>`:''}<td>${esc(it.fase)}</td><td>${nm(it.a)} x ${nm(it.b)}</td><td class="n">${it.res?it.res[0]+' x '+it.res[1]:''}</td></tr>`;last=it.t;return row}).join('')}</tbody></table>`;
+    const dd=it.t>=1440?1:0,hd=doisDias()&&dd!==lastD?`<tr><td colspan="${multi?6:5}" style="background:var(--org);color:#111;font-weight:800;font-family:'Barlow Condensed';font-size:20px">${esc(fmtDate(dd?cfg.dia2.data:cfg.data))}</td></tr>`:'';lastD=dd;
+    const row=hd+`<tr class="${it.t!==last&&last!==null?'slot':''}"><td><b>${quando(it)}</b></td><td>${it.mesa}</td>${multi?`<td>${esc(it.cn)}</td>`:''}<td>${esc(it.fase)}</td><td>${nm(it.a)} x ${nm(it.b)}</td><td class="n">${it.res?it.res[0]+' x '+it.res[1]:''}</td></tr>`;last=it.t;return row}).join('')}</tbody></table>`;
 }
 function fase(c){const ch=chaves[c];if(!ch)return 'Inscrições';if(ch.mata&&ch.mata.slots){const w=rodadas(ch.mata).campeao;return w?'Campeão: '+pName(w,ch):'Mata-mata em andamento';}return pending(ch)?'Fase de grupos':'Grupos encerrados';}
 function renderInicio(){
   $('#hIns').hidden=!cfg.abertas;
   $('#hCats').innerHTML=cats().map(cn=>{const c=slug(cn),n=insc.filter(p=>catOf(p)===c).length;return `<div class="hc"><div><b>${esc(cn)}</b><br><span class="muted">${n} inscrito${n===1?'':'s'}</span></div><span class="tag">${esc(fase(c))}</span></div>`}).join('');
   const nx=AG.list.filter(it=>!it.res).slice(0,6);
-  $('#hProx').innerHTML=nx.length?nx.map(it=>{const ch=chaves[it.c];const nm=x=>x==='?'?'a definir':esc(pName(x,ch));return `<div class="prox"><time>${hhmm(it.t)}</time><div>${nm(it.a)} x ${nm(it.b)}<br><small class="muted">Mesa ${it.mesa} · ${esc(it.fase)}${cats().length>1?' · '+esc(it.cn):''}</small></div></div>`}).join(''):'<p class="muted">Os jogos aparecem aqui depois que os grupos forem montados.</p>';
+  $('#hProx').innerHTML=nx.length?nx.map(it=>{const ch=chaves[it.c];const nm=x=>x==='?'?'a definir':esc(pName(x,ch));return `<div class="prox"><time>${quando(it)}</time><div>${nm(it.a)} x ${nm(it.b)}<br><small class="muted">Mesa ${it.mesa} · ${esc(it.fase)}${cats().length>1?' · '+esc(it.cn):''}</small></div></div>`}).join(''):'<p class="muted">Os jogos aparecem aqui depois que os grupos forem montados.</p>';
 }
 
 function renderResultados(){
   const multi=cats().length>1;
   const row=it=>{const ch=chaves[it.c];const real=x=>x&&x!=='?';const nm=x=>real(x)?esc(pName(x,ch)):'a definir';const ok=real(it.a)&&real(it.b);
     const attr=(it.key[0]==='g'?'data-res':'data-ko')+`="${it.key}" data-c="${esc(it.c)}"`;
-    return `<div class="rrow"><time>${hhmm(it.t)}<small>Mesa ${it.mesa}</small></time><div class="who">${nm(it.a)} x ${nm(it.b)}<small>${esc(it.fase)}${multi?' · '+esc(it.cn):''}</small></div>${it.res?`<button type="button" class="alt" ${attr}><b class="sc">${it.res[0]} x ${it.res[1]}</b></button>`:ok?`<button type="button" class="hot" ${attr}>Lançar</button>`:'<span class="muted" style="font-size:14px">aguardando</span>'}</div>`};
+    return `<div class="rrow"><time>${quando(it)}<small>Mesa ${it.mesa}</small></time><div class="who">${nm(it.a)} x ${nm(it.b)}<small>${esc(it.fase)}${multi?' · '+esc(it.cn):''}</small></div>${it.res?`<button type="button" class="alt" ${attr}><b class="sc">${it.res[0]} x ${it.res[1]}</b></button>`:ok?`<button type="button" class="hot" ${attr}>Lançar</button>`:'<span class="muted" style="font-size:14px">aguardando</span>'}</div>`};
   const pend=AG.list.filter(it=>!it.res),done=AG.list.filter(it=>it.res);
   $('#resPend').innerHTML=!AG.list.length?'<p class="muted">Os jogos aparecem aqui depois que você gerar os grupos ou a chave.</p>':pend.length?`<p class="muted" style="margin-top:0">${pend.length} jogo${pend.length>1?'s':''} pendente${pend.length>1?'s':''}, na ordem dos horários.</p>`+pend.map(row).join(''):'<p class="ok">Todos os jogos já têm resultado.</p>';
   $('#resDoneWrap').hidden=!done.length;$('#resDoneSum').textContent=`Jogos concluídos (${done.length})`;$('#resDone').innerHTML=done.slice().reverse().map(row).join('');
@@ -795,8 +806,8 @@ function renderTelao(){
   const nm=(it,x)=>real(x)?esc(pName(x,chaves[it.c])):'a definir';
   const pend=AG.list.filter(it=>!it.res),t0=pend.length?pend[0].t:null;
   const now1=pend.filter(it=>it.t===t0),next=pend.filter(it=>it.t!==t0).slice(0,8);
-  $('#tvNow').innerHTML=now1.length?now1.map(it=>`<div class="tvm"><span class="mesa"><small>MESA</small>${it.mesa}</span><span class="vs">${nm(it,it.a)} <span style="color:#777">x</span> ${nm(it,it.b)}</span><span class="ph">${hhmm(it.t)} · ${esc(it.fase)}${multi?' · '+esc(it.cn):''}</span></div>`).join(''):`<p class="tvh">${AG.list.length?'Todos os jogos terminaram.':'Os jogos aparecem aqui quando os grupos forem gerados.'}</p>`;
-  $('#tvNext').innerHTML=next.map(it=>`<div class="tvs"><time>${hhmm(it.t)}</time><span>${nm(it,it.a)} x ${nm(it,it.b)}<br><small style="color:#999">${esc(it.fase)}${multi?' · '+esc(it.cn):''}</small></span><span style="color:#aaa">Mesa ${it.mesa}</span></div>`).join('')||'<p style="color:#888">Sem próximos jogos.</p>';
+  $('#tvNow').innerHTML=now1.length?now1.map(it=>`<div class="tvm"><span class="mesa"><small>MESA</small>${it.mesa}</span><span class="vs">${nm(it,it.a)} <span style="color:#777">x</span> ${nm(it,it.b)}</span><span class="ph">${quando(it)} · ${esc(it.fase)}${multi?' · '+esc(it.cn):''}</span></div>`).join(''):`<p class="tvh">${AG.list.length?'Todos os jogos terminaram.':'Os jogos aparecem aqui quando os grupos forem gerados.'}</p>`;
+  $('#tvNext').innerHTML=next.map(it=>`<div class="tvs"><time>${quando(it)}</time><span>${nm(it,it.a)} x ${nm(it,it.b)}<br><small style="color:#999">${esc(it.fase)}${multi?' · '+esc(it.cn):''}</small></span><span style="color:#aaa">Mesa ${it.mesa}</span></div>`).join('')||'<p style="color:#888">Sem próximos jogos.</p>';
   const done=AG.list.filter(it=>it.res).slice(-6).reverse();
   $('#tvDone').innerHTML=done.map(it=>{const w=it.res[0]>it.res[1];return `<div class="tvs"><time>${esc(it.fase.replace('Grupo ','G'))}</time><span>${w?'<b>':''}${nm(it,it.a)}${w?'</b>':''} x ${!w?'<b>':''}${nm(it,it.b)}${!w?'</b>':''}</span><b>${it.res[0]} x ${it.res[1]}</b></div>`}).join('')||'<p style="color:#888">Nenhum resultado ainda.</p>';
 }
@@ -808,7 +819,7 @@ let dl=null;
 function sumulaHTML(){
   const N=+cfg.sets||5,real=x=>x&&x!=='?';const items=AG.list.filter(it=>!it.res);
   const box=(it)=>{const ch=chaves[it.c];const nm=x=>real(x)?esc(pName(x,ch)):'&nbsp;';
-    return `<div class="s"><div class="h"><b>${esc(cfg.nome)}</b><span>${esc(it.cn)} · ${esc(it.fase)}</span><span>${hhmm(it.t)} · Mesa ${it.mesa}</span></div>
+    return `<div class="s"><div class="h"><b>${esc(cfg.nome)}</b><span>${esc(it.cn)} · ${esc(it.fase)}</span><span>${quando(it)} · Mesa ${it.mesa}</span></div>
     <table><tr><th>Jogador</th>${Array.from({length:N},(_,i)=>`<th>Set ${i+1}</th>`).join('')}<th>Sets</th></tr>
     <tr><td class="p">${nm(it.a)}</td>${'<td></td>'.repeat(N+1)}</tr><tr><td class="p">${nm(it.b)}</td>${'<td></td>'.repeat(N+1)}</tr></table>
     <div class="f"><span>Vencedor: ____________________</span><span>Árbitro: ____________________</span></div></div>`};
@@ -981,10 +992,16 @@ document.addEventListener('click',async e=>{if(e.target.id!=='cancelMine')return
 
 /* ---------- admin: config & bulk add ---------- */
 let cfgFilled=false;
-function fillCfg(){if(cfgFilled||!ready)return;cfgFilled=true;$('#cNome').value=cfg.nome||'';$('#cData').value=cfg.data||'';$('#cLocal').value=cfg.local||'';$('#cCats').value=cats().join(', ');$('#cWa').value=cfg.whatsapp||'';$('#cPor').value=String(cfg.porGrupo||4);$('#cCla').value=String(cfg.classificam||2);$('#cAb').checked=cfg.abertas!==false;$('#cMesas').value=cfg.mesas||4;$('#cIni').value=cfg.inicio||'09:00';$('#cDur').value=cfg.duracao||20;$('#cSets').value=String(cfg.sets||5);}
+function fillCfg(){if(cfgFilled||!ready)return;cfgFilled=true;$('#cNome').value=cfg.nome||'';$('#cData').value=cfg.data||'';$('#cLocal').value=cfg.local||'';$('#cCats').value=cats().join(', ');$('#cWa').value=cfg.whatsapp||'';$('#cPor').value=String(cfg.porGrupo||4);$('#cCla').value=String(cfg.classificam||2);$('#cAb').checked=cfg.abertas!==false;$('#cMesas').value=cfg.mesas||4;$('#cIni').value=cfg.inicio||'09:00';$('#cDur').value=cfg.duracao||20;$('#cSets').value=String(cfg.sets||5);$('#cD2').value=(cfg.dia2&&cfg.dia2.data)||'';$('#cD2i').value=(cfg.dia2&&cfg.dia2.inicio)||cfg.inicio||'09:00';diasForm();}
+function diasForm(){const dc=cfg.diaCat||{};const on=!!$('#cD2').value;const cs=[...new Set($('#cCats').value.split(',').map(s=>s.trim()).filter(Boolean))];
+  const sel=(id,v)=>`<select id="${id}"><option value="1" ${v!==2?'selected':''}>1º dia</option><option value="2" ${v===2?'selected':''}>2º dia</option></select>`;
+  $('#cDias').hidden=!on;$('#cDias').innerHTML=on?`<table style="margin:10px 0"><thead><tr><th>Categoria</th><th>Grupos</th><th>Mata-mata</th></tr></thead><tbody>${cs.map(cn=>{const c=slug(cn),d=dc[c]||{};return `<tr><td>${esc(cn)}</td><td>${sel('dg-'+c,+d.g)}</td><td>${sel('dm-'+c,+d.m)}</td></tr>`}).join('')}</tbody></table>`:'';}
+$('#cD2').addEventListener('input',diasForm);$('#cCats').addEventListener('change',diasForm);
 $('#fCfg').addEventListener('submit',async e=>{e.preventDefault();const m=$('#msgCfg');
   const cs=[...new Set($('#cCats').value.split(',').map(s=>s.trim()).filter(Boolean))].slice(0,12);
   const data={nome:$('#cNome').value.trim()||DEF.nome,data:$('#cData').value.trim(),local:$('#cLocal').value.trim(),whatsapp:$('#cWa').value.replace(/\D/g,''),categorias:cs.length?cs:DEF.categorias,porGrupo:+$('#cPor').value,classificam:+$('#cCla').value,abertas:$('#cAb').checked,mesas:Math.max(1,Math.min(60,+$('#cMesas').value||1)),inicio:$('#cIni').value||'09:00',duracao:Math.max(5,Math.min(120,+$('#cDur').value||20)),sets:+$('#cSets').value||5};
+  data.dia2={data:$('#cD2').value||'',inicio:$('#cD2i').value||data.inicio};data.diaCat={};
+  data.categorias.forEach(cn=>{const c=slug(cn),g=document.getElementById('dg-'+c),mm=document.getElementById('dm-'+c);if(g){const gv=+g.value||1;data.diaCat[c]={g:gv,m:Math.max(gv,+mm.value||1)};}});
   try{await db.doc('torneios/'+tid).update(data);m.textContent='Salvo.';m.className='ok';}catch(err){m.textContent='Não foi possível salvar.';m.className='err';}});
 $('#fAdd').addEventListener('submit',async e=>{e.preventDefault();const m=$('#msgAdd');
   const lines=$('#aTxt').value.split('\n').map(s=>s.trim()).filter(Boolean);let n=0;const skip=[];

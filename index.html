@@ -545,7 +545,7 @@ function watchCur(){watchedOk=!(db&&db.torneio);if(tid&&db&&db.torneio){const w=
 function route(){const[h,t]=location.hash.slice(1).split('--');let v=views.includes(h)?h:'inicio';
   if(v==='organizar'&&!editor)v=t?'resumo':'inicio';if(!['inicio','campeonatos','organizar'].includes(v)&&!t)v='inicio';
   view=v;const nt=v==='inicio'||v==='campeonatos'?null:t;if(nt!==tid){tid=nt;cfgFilled=false;watchCur();derive();}
-  if(!tid)refreshCont();
+  if(!tid)refreshCont(true);
   render();try{scrollTo(0,0)}catch{};}
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(a){e.preventDefault();location.hash=href(a.dataset.go);}});

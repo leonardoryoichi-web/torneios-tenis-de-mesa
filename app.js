@@ -108,7 +108,7 @@ const user = {
   me: async () => ({ id: uid }),
   canEdit: async () => !!uid && !anon,
   isOwner: async () => isOwner,
-  can: async () => !!uid
+  can: async () => !!sb
 };
 
 /* ---------- downloads ---------- */
@@ -125,8 +125,18 @@ const downloads = {
 const email = session && session.user.email;
 window.authHtml = () => uid && !anon
   ? `<a href="#" data-logout title="${String(email || '').replace(/[&<>"']/g, '')}">Sair</a>`
-  : `<a href="#" data-login="org">Área do organizador</a><a href="#" data-login>Entrar</a>`;
-window.openLogin = msg => { $('#lMsg').textContent = msg || 'Entre com o e-mail e a senha da sua conta de organizador.'; $('#lRes').textContent = ''; $('#ovL').hidden = false; $('#lEmail').focus(); };
+  : `<a href="#" data-login="org">Área do organizador</a><a href="#" data-login>Entrar</a><a href="#" data-login="nova" class="cta2">Criar conta</a>`;
+let modoNova = false;
+function modo(nova, msg) {
+  modoNova = nova;
+  $('#lTit').textContent = nova ? 'Criar conta de organizador' : 'Entrar';
+  $('#lMsg').textContent = msg || (nova ? 'Crie sua conta para organizar torneios. O primeiro torneio é grátis.' : 'Entre com o e-mail e a senha da sua conta de organizador.');
+  $('#lBtn').textContent = nova ? 'Criar conta' : 'Entrar';
+  $('#lSenha').autocomplete = nova ? 'new-password' : 'current-password';
+  $('#lTroca').textContent = nova ? 'Já tenho conta: entrar' : 'Não tem conta? Criar conta';
+  $('#lRes').textContent = '';
+}
+window.openLogin = (msg, nova = false) => { modo(nova, msg); $('#ovL').hidden = false; $('#lEmail').focus(); };
 // Jogador se inscreve sem conta: cria um acesso anônimo neste aparelho (não manda e-mail).
 window.anonUid = async () => {
   if (!sb) return null;
@@ -137,17 +147,27 @@ window.anonUid = async () => {
 };
 document.addEventListener('click', async e => {
   const lg = e.target.closest('[data-login]');
-  if (lg) { e.preventDefault(); window.openLogin(lg.dataset.login === 'org' ? 'Área do organizador: entre com o e-mail e a senha que você recebeu.' : ''); }
+  if (lg) { e.preventDefault(); window.openLogin(lg.dataset.login === 'org' ? 'Área do organizador: entre com sua conta ou crie uma.' : '', lg.dataset.login === 'nova'); }
+  if (e.target.id === 'lTroca') { e.preventDefault(); modo(!modoNova); }
   if (e.target.closest('[data-logout]')) { e.preventDefault(); await sb.auth.signOut(); location.reload(); }
 });
 $('#lCancel').addEventListener('click', () => { $('#ovL').hidden = true; });
 $('#fLogin').addEventListener('submit', async e => {
   e.preventDefault(); const res = $('#lRes');
   if (!sb) { res.textContent = 'O site ainda não está ligado ao banco de dados.'; return; }
-  res.textContent = 'Entrando…'; res.className = 'muted';
+  const email = $('#lEmail').value.trim(), password = $('#lSenha').value;
+  if (modoNova && password.length < 6) { res.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; res.className = 'err'; return; }
+  res.textContent = modoNova ? 'Criando conta…' : 'Entrando…'; res.className = 'muted';
+  window.__semRecarregar = true;
   if (anon) await sb.auth.signOut({ scope: 'local' });
-  const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lSenha').value });
-  if (error) { res.textContent = /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar: ' + error.message; res.className = 'err'; return; }
+  if (modoNova) {
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) { window.__semRecarregar = false; res.textContent = /registered|exists/i.test(error.message) ? 'Já existe uma conta com esse e-mail. Clique em "Já tenho conta: entrar".' : 'Não foi possível criar: ' + error.message; res.className = 'err'; return; }
+    if (!data.session) { window.__semRecarregar = false; res.textContent = 'Conta criada, mas falta confirmar pelo e-mail. Fale com a gente no WhatsApp para liberar.'; res.className = 'err'; return; }
+  } else {
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { window.__semRecarregar = false; res.textContent = /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar: ' + error.message; res.className = 'err'; return; }
+  }
   location.hash = '#organizar'; location.reload();
 });
 

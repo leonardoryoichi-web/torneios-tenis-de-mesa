@@ -42,6 +42,7 @@ header .hero{position:relative;z-index:1}
 .topnav{align-items:center}.topnav a{color:#fff;text-decoration:none;font-family:"Barlow Condensed";font-size:19px;font-weight:600;padding:9px 12px;min-height:44px;display:inline-flex;align-items:center;border-bottom:2px solid transparent}
 .topnav a[aria-current]{border-bottom-color:var(--org)}
 .topnav a.cta{background:var(--org);color:#111;border-radius:4px;font-weight:800;font-size:16px;padding:9px 18px;box-shadow:3px 3px 0 #7a5d00;margin-left:8px;border:0}.topnav a.cta:hover{transform:translate(1px,1px);box-shadow:2px 2px 0 #7a5d00}
+.topnav a.cta2{border:2px solid var(--org);color:var(--org);border-radius:4px;font-weight:800;font-size:16px;padding:7px 14px;margin-left:8px}.topnav a.cta2:hover{background:var(--org);color:#111}
 .topnav a:focus-visible,.brand:focus-visible{outline:2px solid #fff}
 nav{background:#1b1c1f;position:sticky;top:76px;z-index:5;border-bottom:1px solid #000}
 @media(max-width:520px){nav{top:0;position:static}}
@@ -882,12 +883,13 @@ const timer=setTimeout(()=>{if(!ready)conn.textContent='Ainda não foi possível
 </script>
 <div class="ov" id="ovL" hidden>
   <form class="dlg" id="fLogin">
-    <h3>Entrar</h3>
+    <h3 id="lTit">Entrar</h3>
     <p class="muted" id="lMsg" style="margin:0">Entre com o e-mail e a senha da sua conta de organizador.</p>
     <label>E-mail<input id="lEmail" type="email" required autocomplete="email"></label>
     <label>Senha<input id="lSenha" type="password" required autocomplete="current-password"></label>
     <span id="lRes"></span>
-    <div class="row"><button type="submit" class="hot">Entrar</button><button type="button" class="alt" id="lCancel">Cancelar</button></div>
+    <div class="row"><button type="submit" class="hot" id="lBtn">Entrar</button><button type="button" class="alt" id="lCancel">Cancelar</button></div>
+    <a href="#" id="lTroca" style="font-size:14px">Não tem conta? Criar conta</a>
   </form>
 </div>
 <script type="module" src="app.js"></script>

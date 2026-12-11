@@ -53,7 +53,10 @@ async function watchTorneio(tid) {
   if (!sb || !tid || watched.has(tid)) return;
   for (const [t, ch] of watched) { sb.removeChannel(ch); watched.delete(t); }
   watched.set(tid, sb.channel('t:' + tid).on('broadcast', { event: 'doc' }, onDoc).subscribe());
-  const data = await check(await sb.from('docs').select('path,data').in('col', [...LAZY]).contains('tids', [tid]).limit(5000));
+  let res = await sb.from('docs').select('path,data').in('col', [...LAZY]).contains('tids', [tid]).limit(5000);
+  // Banco ainda sem a coluna tids (schema.sql antigo): carrega do jeito antigo para não ficar vazio.
+  if (res.error) { console.warn('tids indisponível, carregando tudo:', res.error.message); res = await sb.from('docs').select('path,data').in('col', [...LAZY]).limit(10000); }
+  const data = await check(res);
   data.forEach(r => rows.set(r.path, r.data));
   LAZY.forEach(c => (colSubs.get(c) || []).forEach(cb => cb(snapCol(c))));
 }

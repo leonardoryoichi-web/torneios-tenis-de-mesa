@@ -43,11 +43,24 @@ function notify(p) {
 }
 function put(p, data) { if (data == null) rows.delete(p); else rows.set(p, data); notify(p); }
 
-if (sb) {
-  sb.channel('docs').on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, pl => {
-    if (pl.eventType === 'DELETE') { const p = pl.old && pl.old.path; if (p) put(p, null); }
-    else if (pl.new && pl.new.path) put(pl.new.path, pl.new.data);
-  }).subscribe();
+// Tempo real em canais: "geral" (torneios, níveis, planos) e "t:<id>" (inscrições e chaves de um torneio).
+const onDoc = ({ payload }) => { if (payload && payload.path) put(payload.path, payload.data); };
+if (sb) sb.channel('geral').on('broadcast', { event: 'doc' }, onDoc).subscribe();
+// Inscrições e chaves só são carregadas para o torneio aberto.
+const LAZY = new Set(['inscricoes', 'chaves']);
+const watched = new Map(); // tid -> canal
+async function watchTorneio(tid) {
+  if (!sb || !tid || watched.has(tid)) return;
+  for (const [t, ch] of watched) { sb.removeChannel(ch); watched.delete(t); }
+  watched.set(tid, sb.channel('t:' + tid).on('broadcast', { event: 'doc' }, onDoc).subscribe());
+  const data = await check(await sb.from('docs').select('path,data').in('col', [...LAZY]).contains('tids', [tid]).limit(5000));
+  data.forEach(r => rows.set(r.path, r.data));
+  LAZY.forEach(c => (colSubs.get(c) || []).forEach(cb => cb(snapCol(c))));
+}
+async function contagens() {
+  if (!sb) return {};
+  const data = await check(await sb.rpc('contagens'));
+  const o = {}; (data || []).forEach(r => o[r.tid] = +r.n); return o;
 }
 
 const err = (code, message) => Object.assign(new Error(message), { code });
@@ -84,7 +97,8 @@ function colRef(col) {
     onSnapshot(next, onErr) {
       if (!colSubs.has(col)) colSubs.set(col, new Set());
       colSubs.get(col).add(next);
-      loadCol(col).then(() => next(snapCol(col))).catch(e => onErr && onErr(e));
+      if (LAZY.has(col)) { loadedCols.add(col); Promise.resolve().then(() => next(snapCol(col))); }
+      else loadCol(col).then(() => next(snapCol(col))).catch(e => onErr && onErr(e));
       return () => colSubs.get(col).delete(next);
     }
   };
@@ -95,7 +109,7 @@ async function loadCol(col) {
   data.forEach(r => rows.set(r.path, r.data));
   loadedCols.add(col);
 }
-const db = sb ? { doc: docRef, collection: colRef } : null;
+const db = sb ? { doc: docRef, collection: colRef, torneio: watchTorneio, contagens } : null;
 
 /* ---------- usuário ---------- */
 let isOwner = false;

@@ -526,7 +526,7 @@ let torneiosAll={},contas={},creditos={},planos=null,contasKey='';
 const GRATIS=1;
 const DEF_PLANOS={whatsapp:'',itens:[{nome:'Torneio avulso',preco:'Preço a definir',tipo:'avulso',qtd:1},{nome:'Pacote 5 torneios',preco:'Preço a definir',tipo:'avulso',qtd:5},{nome:'Assinatura mensal',preco:'Preço a definir',tipo:'assinatura',qtd:30}]};
 let cfg={...DEF},insc=[],chaves={},niveis={},cat=null,editing=null,nivEdit=null;
-let torneios={},rawInsc=[],rawChaves={},tid=null,view='inicio';
+let torneios={},rawInsc=[],rawChaves={},tid=null,view='inicio',watchedOk=true;
 const ratingOf=p=>{const n=niveis[p.id];return n&&n.rating>0?+n.rating:(+p.rating||0)};
 const bySeed=(a,b)=>(ratingOf(b)>0)-(ratingOf(a)>0)||ratingOf(b)-ratingOf(a)||(+b.tempo||0)-(+a.tempo||0)||(a.criadoEm||0)-(b.criadoEm||0);
 const nivel=p=>{const n=niveis[p.id];if(n&&n.rating>0)return n.rating+' (ajustado)';if(+p.rating>0)return p.rating+' CBTM';if(+p.tempo>0)return 'Treina '+TEMPOS[p.tempo].toLowerCase();return ''};
@@ -541,9 +541,11 @@ const L=['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R'
 const views=['inicio','campeonatos','telao','resumo','inscricao','inscritos','grupos','chave','horarios','organizar'];
 const TABS=[['resumo','Resumo'],['inscricao','Inscrição'],['inscritos','Inscritos'],['grupos','Grupos'],['chave','Mata-mata'],['horarios','Horários']];
 const href=(v,t=tid)=>'#'+v+(t?'--'+t:'');
+function watchCur(){watchedOk=!(db&&db.torneio);if(tid&&db&&db.torneio){const w=tid;db.torneio(w).then(()=>{if(tid===w){watchedOk=true;derive();render();}}).catch(()=>{});}}
 function route(){const[h,t]=location.hash.slice(1).split('--');let v=views.includes(h)?h:'inicio';
   if(v==='organizar'&&!editor)v=t?'resumo':'inicio';if(!['inicio','campeonatos','organizar'].includes(v)&&!t)v='inicio';
-  view=v;const nt=v==='inicio'||v==='campeonatos'?null:t;if(nt!==tid){tid=nt;cfgFilled=false;derive();}
+  view=v;const nt=v==='inicio'||v==='campeonatos'?null:t;if(nt!==tid){tid=nt;cfgFilled=false;watchCur();derive();}
+  if(!tid)refreshCont();
   render();try{scrollTo(0,0)}catch{};}
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(a){e.preventDefault();location.hash=href(a.dataset.go);}});
@@ -556,8 +558,10 @@ function derive(){
 }
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return iso||'a definir';return new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
-const countIn=t=>rawInsc.filter(d=>d.torneios&&d.torneios[t]).length;
-function isDone(id){const t=torneios[id];if(!t)return false;if(t.concluido===true)return true;if(t.concluido===false)return false;
+let cont={},contEm=0;
+const countIn=t=>t===tid&&watchedOk?rawInsc.filter(d=>d.torneios&&d.torneios[t]).length:(cont[t]||0);
+function refreshCont(force){if(!db||!db.contagens||(!force&&Date.now()-contEm<15000))return;contEm=Date.now();db.contagens().then(o=>{cont=o;render();}).catch(()=>{});}
+function isDone(id){const t=torneios[id];if(!t)return false;if(t.concluido===true)return true;if(t.concluido===false)return false;if(db&&db.torneio&&id!==tid)return false;
   const cs=[...new Set(rawInsc.map(d=>d.torneios&&d.torneios[id]&&d.torneios[id].cat).filter(Boolean))];
   return cs.length>0&&cs.every(c=>{const ch=rawChaves[id+'.'+c];return ch&&ch.mata&&ch.mata.slots&&rodadas(ch.mata).campeao;});}
 const isMine=t=>owner||(t.dono&&t.dono===uid);
@@ -637,7 +641,7 @@ function render(){
   $('#status').hidden=false;
   $('#tNome').textContent=cfg.nome||DEF.nome;document.title=cfg.nome||DEF.nome;$('#tDesc').textContent='Inscreva-se, acompanhe os grupos e a chave mata-mata em tempo real.';
   $('#tMeta').innerHTML=`<span>Data: <b>${esc(fmtDate(cfg.data))}</b></span><span>Local: <b>${esc(cfg.local||'a definir')}</b></span><span>Inscritos: <b>${insc.length}</b></span>`;
-  const st=$('#status');const dn=isDone(tid);st.textContent=dn?'Torneio concluído':cfg.abertas?'Inscrições abertas':'Inscrições encerradas';st.className='pill'+(cfg.abertas&&!dn?'':' off');
+  const st=$('#status');const dn=isDone(tid);if(admin&&dn&&watchedOk&&torneios[tid]&&torneios[tid].concluido===undefined)db.doc('torneios/'+tid).update({concluido:true}).catch(()=>{});st.textContent=dn?'Torneio concluído':cfg.abertas?'Inscrições abertas':'Inscrições encerradas';st.className='pill'+(cfg.abertas&&!dn?'':' off');
   // form
   const sel=$('#iCat'),cur=sel.value;sel.innerHTML=cats().map(c=>`<option value="${esc(slug(c))}">${esc(c)}</option>`).join('');if(cur)sel.value=cur;if(!sel.value)sel.selectedIndex=0;
   $('#fechado').hidden=cfg.abertas;$('#fInsc').hidden=!cfg.abertas&&!admin;
@@ -935,7 +939,7 @@ $('#fInsc').addEventListener('submit',async e=>{e.preventDefault();const msg=$('
   const data={nome:nome.slice(0,80),clube:$('#iClube').value.trim().slice(0,60),cat:$('#iCat').value,rating:parseInt($('#iRating').value,10)||0,tempo:+$('#iTempo').value||0,criadoEm:prev&&prev.criadoEm||Date.now()};
   msg.textContent='Salvando…';msg.className='muted';
   const own=rawInsc.find(d=>d.id===uid);const tt={...((own&&own.torneios)||{})};tt[tid]=data;
-  try{await db.doc('inscricoes/'+uid).set({torneios:tt});msg.textContent='Inscrição confirmada!';msg.className='ok';}
+  try{await db.doc('inscricoes/'+uid).update({torneios:{[tid]:data}});msg.textContent='Inscrição confirmada!';msg.className='ok';}
   catch(err){if(err&&err.code==='invalid_argument'){canWrite=false;msg.textContent='';showFallback();}else{msg.textContent='Não foi possível salvar agora. Tente de novo.';msg.className='err';}}
 });
 document.addEventListener('click',async e=>{if(e.target.id!=='cancelMine')return;if(!confirmBox('Cancelar inscrição?',e.target))return;try{await db.doc('inscricoes/'+uid).update({torneios:{[tid]:null}});}catch{}});
@@ -998,6 +1002,7 @@ const timer=setTimeout(()=>{if(!ready)conn.textContent='Ainda não foi possível
   db.doc('site/planos').onSnapshot(s=>{planos=s.exists?{...DEF_PLANOS,...s.data()}:null;if(!s.metadata.fromCache&&!c7){c7=true;done();}else render();},fail);
   let c4=false;db.collection('niveis').onSnapshot(s=>{niveis={};s.docs.forEach(d=>niveis[d.id]=d.data());if(!s.metadata.fromCache&&!c4){c4=true;done();}else render();},fail);
   db.collection('chaves').onSnapshot(s=>{rawChaves={};s.docs.forEach(d=>rawChaves[d.id]=d.data());derive();if(!s.metadata.fromCache&&!c3){c3=true;done();}else render();},fail);
+  watchCur();refreshCont(true);
 })();
 }
 </script>

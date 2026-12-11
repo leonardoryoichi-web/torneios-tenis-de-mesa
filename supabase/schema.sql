@@ -9,6 +9,18 @@ create table if not exists public.docs (
   updated_at timestamptz not null default now()
 );
 create index if not exists docs_col_idx on public.docs (col);
+-- A quais torneios cada documento pertence (preenchido automaticamente), para carregar só o torneio aberto.
+alter table public.docs add column if not exists tids text[] not null default '{}';
+create index if not exists docs_tids_idx on public.docs using gin (tids);
+
+create or replace function public.docs_tids(c text, i text, d jsonb) returns text[]
+language sql immutable as $$
+  select case
+    when c = 'torneios' then array[i]
+    when c = 'chaves' then array[split_part(i, '.', 1)]
+    when c = 'inscricoes' then coalesce((select array_agg(k) from jsonb_each(coalesce(d->'torneios', '{}'::jsonb)) as e(k, v) where jsonb_typeof(v) = 'object'), '{}')
+    else '{}'::text[] end
+$$;
 
 -- Donos do site (acesso total). Depois do seu primeiro login, rode:
 --   insert into public.site_admins select id from auth.users where email = 'SEU_EMAIL';
@@ -63,7 +75,10 @@ language plpgsql security invoker set search_path = public as $$
 declare r jsonb;
 begin
   update docs set data = jsonb_deep_merge(data, p_patch) where path = p_path returning data into r;
-  if r is null then raise exception 'documento não encontrado ou sem permissão' using errcode = 'P0001'; end if;
+  if not found then
+    -- Documento ainda não existe: cria (as regras do gatilho valem igual).
+    insert into docs (path, data) values (p_path, p_patch) returning data into r;
+  end if;
   return r;
 end $$;
 
@@ -80,6 +95,7 @@ begin
     NEW.col := split_part(NEW.path, '/', 1);
     NEW.id := split_part(NEW.path, '/', 2);
     NEW.updated_at := now();
+    NEW.tids := docs_tids(NEW.col, NEW.id, NEW.data);
     r := NEW;
   else
     r := OLD;
@@ -138,6 +154,42 @@ drop trigger if exists docs_guard on public.docs;
 create trigger docs_guard before insert or update or delete on public.docs
   for each row execute function public.docs_guard();
 
+-- ---------- tempo real ----------
+-- Cada mudança vai só para quem está olhando aquele torneio (canal "t:<id>").
+-- Torneios, níveis e planos vão para o canal "geral". Contas e créditos não são transmitidos.
+create or replace function public.docs_broadcast() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  r docs%rowtype := coalesce(NEW, OLD);
+  msg jsonb;
+  t text;
+begin
+  if r.col in ('contas', 'creditos') then return null; end if;
+  msg := jsonb_build_object('path', r.path, 'data', case when TG_OP = 'DELETE' then null else NEW.data end);
+  begin
+    if r.col in ('torneios', 'niveis', 'site') then
+      perform realtime.send(msg, 'doc', 'geral', false);
+    end if;
+    if r.col in ('inscricoes', 'chaves') then
+      for t in select distinct x from unnest(coalesce(NEW.tids, '{}') || coalesce(OLD.tids, '{}')) x loop
+        perform realtime.send(msg, 'doc', 't:' || t, false);
+      end loop;
+    end if;
+  exception when others then null; -- tempo real nunca pode impedir de salvar
+  end;
+  return null;
+end $$;
+
+drop trigger if exists docs_broadcast on public.docs;
+create trigger docs_broadcast after insert or update or delete on public.docs
+  for each row execute function public.docs_broadcast();
+
+-- Quantos inscritos cada torneio tem, sem baixar as inscrições.
+create or replace function public.contagens() returns table (tid text, n bigint)
+language sql stable security invoker set search_path = public as $$
+  select t, count(*) from docs, unnest(tids) t where col = 'inscricoes' group by t
+$$;
+
 -- ---------- regras de leitura ----------
 alter table public.docs enable row level security;
 alter table public.site_admins enable row level security;
@@ -162,8 +214,12 @@ grant select on public.docs to anon, authenticated;
 grant insert, update, delete on public.docs to authenticated;
 grant select on public.site_admins to authenticated;
 grant execute on function public.doc_merge(text, jsonb) to authenticated;
+grant execute on function public.contagens() to anon, authenticated;
 
--- Tempo real (placar e chave atualizam sozinhos para quem está vendo)
+-- O tempo real agora usa os canais acima; a tabela não precisa mais estar na publicação geral.
 do $$ begin
-  alter publication supabase_realtime add table public.docs;
-exception when duplicate_object then null; end $$;
+  alter publication supabase_realtime drop table public.docs;
+exception when others then null; end $$;
+
+-- Preenche os torneios de cada documento que já existe.
+update public.docs set tids = public.docs_tids(col, id, data);

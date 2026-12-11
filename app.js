@@ -12,6 +12,10 @@ let session = null;
 if (sb) {
   const { data } = await sb.auth.getSession();
   session = data.session;
+  if (session && /access_token|refresh_token|error_description/.test(location.hash)) {
+    let v = ''; try { v = localStorage.getItem('voltarPara') || ''; localStorage.removeItem('voltarPara'); } catch {}
+    history.replaceState(null, '', location.pathname + (v || '#organizar'));
+  }
   sb.auth.onAuthStateChange((ev, s) => {
     const before = session && session.user.id;
     session = s;
@@ -131,7 +135,8 @@ $('#fLogin').addEventListener('submit', async e => {
   e.preventDefault(); const res = $('#lRes');
   if (!sb) { res.textContent = 'O site ainda não está ligado ao banco de dados.'; return; }
   res.textContent = 'Enviando…'; res.className = 'muted';
-  const { error } = await sb.auth.signInWithOtp({ email: $('#lEmail').value.trim(), options: { emailRedirectTo: location.origin + location.pathname + location.hash } });
+  const { error } = await sb.auth.signInWithOtp({ email: $('#lEmail').value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
+  try { localStorage.setItem('voltarPara', location.hash || ''); } catch {}
   if (error) { res.textContent = 'Não foi possível enviar: ' + error.message; res.className = 'err'; }
   else { res.textContent = 'Pronto! Abra seu e-mail e clique no link para entrar.'; res.className = 'ok'; }
 });

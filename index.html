@@ -383,7 +383,7 @@ tr.slot td{border-top:2px solid var(--line)}
   </section>
 
   <section id="v-grupos" hidden>
-    <h2>Fase de grupos</h2>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Fase de grupos</h2><button type="button" class="hot" data-gprint="1">Baixar grupos para imprimir</button></div>
     <div class="cats" id="catsG"></div>
     <div id="grupos"></div>
   </section>
@@ -820,6 +820,35 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-sumu
   dl=dl||await claude.use('downloads');if(!dl){b.textContent='Download indisponível aqui';return;}
   try{await dl.save({filename:'sumulas-'+tid+'.html',data:sumulaHTML()});b.textContent='Súmulas baixadas';}catch(err){b.textContent=err&&err.code==='declined'?'Baixar súmulas':'Não foi possível baixar';}
   setTimeout(()=>{if(b.isConnected)b.textContent='Baixar súmulas'},3000);});
+
+function gruposHTML(){
+  const real=x=>x&&x!=='?';let total=0;
+  const secs=cats().map(cn=>{const c=slug(cn),ch=chaves[c];if(!ch||!ch.grupos||!ch.grupos.length)return '';
+    const q=Math.min(cfg.classificam||2,...ch.grupos.map(g=>g.ids.length));total+=ch.grupos.length;
+    const box=ch.grupos.map((g,gi)=>{const t=standings(ch,gi);
+      return `<div class="g"><h3>${esc(cn)} · Grupo ${L[gi]||gi+1}</h3>
+      <table><tr><th>#</th><th class="l">Jogador</th><th class="l">Clube</th><th>J</th><th>V</th><th>D</th><th>Sets</th><th>Pontos</th></tr>
+      ${t.map((r,i)=>`<tr class="${i<q?'q':''}"><td>${i+1}</td><td class="l"><b>${esc(pName(r.id,ch))}</b></td><td class="l">${esc(pClub(r.id,ch))}</td><td>${r.j||''}</td><td>${r.j?r.v:''}</td><td>${r.j?r.d:''}</td><td>${r.j?r.sp+'-'+r.sc:''}</td><td>${r.j?sgn(r.pp-r.pc):''}</td></tr>`).join('')}</table>
+      <table class="j"><tr><th>Horário</th><th class="l">Jogo</th><th>Placar</th></tr>${g.jogos.map((m,mi)=>{const k='g'+gi+'-'+mi,r=(ch.res||{})[k];
+        return `<tr><td>${esc(tm(c,k))}</td><td class="l">${esc(pName(m[0],ch))} <i>x</i> ${esc(pName(m[1],ch))}</td><td>${r?r[0]+' x '+r[1]:'&nbsp;&nbsp;&nbsp;x&nbsp;&nbsp;&nbsp;'}</td></tr>`}).join('')}</table></div>`}).join('');
+    return `<section><h2>${esc(cn)}</h2><p>${ch.grupos.length} grupo${ch.grupos.length>1?'s':''} · classificam ${q} por grupo</p><div class="gs">${box}</div></section>`;}).join('');
+  return {total,html:`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Grupos - ${esc(cfg.nome)}</title><style>
+  body{font:12px/1.35 Arial,sans-serif;margin:16px;color:#000}h1{font-size:20px;margin:0 0 2px}body>p{margin:0 0 14px;color:#444}
+  section{break-before:page;page-break-before:always}section:first-of-type{break-before:auto;page-break-before:auto}
+  h2{font-size:17px;margin:0 0 2px;border-bottom:2px solid #000;padding-bottom:3px}section>p{margin:2px 0 10px;color:#444}
+  .gs{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}section{margin-top:22px}
+  .g{border:1.5px solid #000;padding:8px;break-inside:avoid;page-break-inside:avoid}h3{font-size:14px;margin:0 0 6px}
+  table{width:100%;border-collapse:collapse;margin-bottom:6px}th,td{border:1px solid #000;padding:4px 5px;text-align:center}th{background:#eee;font-size:11px}
+  .l{text-align:left}tr.q td:first-child{background:#ddd;font-weight:bold}table.j td{height:20px}i{color:#666}
+  @media print{body{margin:8mm}}</style></head><body>
+  <h1>Grupos · ${esc(cfg.nome)}</h1><p>${esc(fmtDate(cfg.data))}${cfg.local?' · '+esc(cfg.local):''} · Abra este arquivo no navegador e use Imprimir. Posições em cinza = classificados.</p>
+  ${secs}</body></html>`};
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-gprint]');if(!b)return;const lbl='Baixar grupos para imprimir';
+  const out=gruposHTML();if(!out.total){b.textContent='Nenhum grupo gerado ainda';setTimeout(()=>b.textContent=lbl,2500);return;}
+  dl=dl||await claude.use('downloads');if(!dl){b.textContent='Download indisponível aqui';return;}
+  try{await dl.save({filename:'grupos-'+tid+'.html',data:out.html});b.textContent='Grupos baixados';}catch(err){b.textContent=err&&err.code==='declined'?lbl:'Não foi possível baixar';}
+  setTimeout(()=>{if(b.isConnected)b.textContent=lbl},3000);});
 
 /* ---------- admin: player level ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-niv]');if(!b||!admin)return;const p=insc.find(x=>x.id===b.dataset.niv);if(!p)return;nivEdit=p.id;const n=niveis[p.id]||{};

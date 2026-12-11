@@ -124,9 +124,9 @@ button.km{cursor:pointer;min-height:0}button.km:hover{border-color:var(--org)}
 .tc .sub{color:#b9cbe0;font-size:15px}.tc.past .sub{color:var(--mut)}
 .tc .go{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:30px;color:var(--org)}
 header.compact .hero{grid-template-columns:1fr;padding-block:22px}header.compact svg{display:none}header.compact h1{font-size:clamp(30px,5vw,40px)}
-header.big .hero{min-height:calc(100vh - 76px);min-height:calc(100dvh - 76px);padding-block:48px}header.big h1{font-size:clamp(48px,8vw,92px);line-height:.98}
+header.big .hero{min-height:calc(88vh - 76px);min-height:calc(88dvh - 76px);padding-block:48px}header.big h1{font-size:clamp(44px,7vw,84px);line-height:.98;text-transform:uppercase}header.big h1 em{font-style:normal;color:var(--org)}
 body:has(header.big) main{display:none}body:has(header.big){background:var(--deep)}
-#heroBtn{margin-top:28px;font-size:18px;padding:14px 28px;border-radius:4px;color:#111;font-weight:800;box-shadow:4px 4px 0 #7a5d00}
+
 summary.sumbtn{list-style:none;display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:8px;font-weight:600;cursor:pointer}
 summary.sumbtn::-webkit-details-marker{display:none}
 summary.sumbtn.hot{background:var(--org);color:#1a0c00}summary.sumbtn.alt{background:var(--card);border:1px solid var(--line)}
@@ -179,6 +179,63 @@ tr.slot td{border-top:2px solid var(--line)}
 @media(prefers-reduced-motion:no-preference){#ball{animation:b 2.6s ease-in-out infinite alternate}@keyframes b{from{transform:translate(0,0)}to{transform:translate(-40px,-18px)}}}
 
 @media(max-width:600px){.top .wrap{min-height:60px;gap:6px 10px;padding-block:8px}.topnav{width:100%;flex-wrap:nowrap;overflow-x:auto}.topnav a{font-size:17px;padding:8px 10px;flex:none}.topnav a.cta{margin-left:auto}.brand{font-size:20px}}
+
+/* ---------- landing ---------- */
+#landing{background:var(--deep);color:#eee}
+#landing section{padding:88px 0;border-top:1px solid rgba(255,255,255,.06)}
+#landing h2{font-size:clamp(34px,5vw,56px);color:#fff;margin-bottom:14px;text-transform:uppercase;letter-spacing:.01em}
+#landing h2 em{font-style:normal;color:var(--org)}
+#landing .lead{color:#b9bcc2;font-size:19px;max-width:40em;margin:0 0 40px}
+#landing .kick{display:inline-block;font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:13px;color:var(--org);margin-bottom:12px}
+.strip{display:grid;grid-template-columns:repeat(4,1fr)}
+.strip div{padding:26px 20px 26px 0}
+.strip b{display:block;font-family:"Barlow Condensed";font-size:40px;line-height:1;color:var(--org)}
+.strip span{color:#b9bcc2;font-size:15px}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.feat article{background:#16171a;border:1px solid #26282d;border-radius:14px;padding:26px;transition:transform .2s,border-color .2s}
+.feat article:hover{transform:translateY(-3px);border-color:var(--org)}
+.feat .ic{width:48px;height:48px;border-radius:12px;background:rgba(255,198,26,.12);display:grid;place-items:center;margin-bottom:16px}
+.feat .ic svg{width:26px;height:26px;stroke:var(--org);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.feat h3{color:#fff;font-size:24px;margin-bottom:8px}
+.feat p{margin:0;color:#a9adb3}
+.demo{display:grid;grid-template-columns:1fr 1.2fr;gap:28px;align-items:center}
+.mock{background:#16171a;border:1px solid #2a2c31;border-radius:16px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.mock .bar{display:flex;gap:6px;margin-bottom:14px}.mock .bar i{width:10px;height:10px;border-radius:50%;background:#3a3c42}
+.mock table{font-size:15px;color:#ddd}.mock th{color:#8d9197}.mock td,.mock th{border-color:#26282d;padding:8px}
+.mock tr.q td:first-child{box-shadow:inset 3px 0 var(--org)}
+.mock .live{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:12px 14px;border-radius:10px;background:#0f1012;border:1px solid #26282d}
+.mock .live b{font-family:"Barlow Condensed";font-size:28px;color:var(--org)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;margin-right:6px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.ticks{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.ticks li{display:flex;gap:12px;color:#cfd2d6;font-size:17px}
+.ticks li::before{content:"";flex:none;width:22px;height:22px;margin-top:2px;border-radius:50%;background:var(--org) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='%23111' stroke-width='3'/%3E%3C/svg%3E") center/14px no-repeat}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:st}
+.steps div{counter-increment:st;padding:26px;border-radius:14px;background:linear-gradient(160deg,#1a1b1f,#121315);border:1px solid #26282d}
+.steps div::before{content:counter(st,decimal-leading-zero);display:block;font-family:"Barlow Condensed";font-weight:800;font-size:54px;line-height:1;color:var(--org);margin-bottom:10px}
+.steps h3{color:#fff;margin-bottom:6px}.steps p{margin:0;color:#a9adb3}
+.price{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:stretch}
+.price article{display:flex;flex-direction:column;gap:10px;padding:26px;border-radius:14px;background:#16171a;border:1px solid #26282d}
+.price article.star{border:2px solid var(--org);background:linear-gradient(180deg,rgba(255,198,26,.08),#16171a 60%);position:relative}
+.price article.star::before{content:"Mais popular";position:absolute;top:-13px;left:22px;background:var(--org);color:#111;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:99px}
+.price h3{color:#fff}.price .v{font-family:"Barlow Condensed";font-size:44px;font-weight:800;color:#fff;line-height:1}
+.price .muted{color:#a0a4aa}.price .btn{margin-top:auto;justify-content:center}
+.faq{display:grid;gap:10px;max-width:820px}
+.faq details{background:#16171a;border:1px solid #26282d;border-radius:12px;padding:0 20px}
+.faq summary{cursor:pointer;padding:18px 0;font-weight:600;color:#fff;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::after{content:"+";color:var(--org);font-size:24px;line-height:1}.faq details[open] summary::after{content:"–"}
+.faq p{margin:0 0 18px;color:#a9adb3}
+.final{text-align:center;background:radial-gradient(circle at 50% 0%,rgba(255,198,26,.18),transparent 60%)}
+.final .lead{margin-inline:auto}
+.btn.big{font-size:18px;padding:14px 28px;border-radius:4px;font-weight:800}
+.btn.hot.big{color:#111;box-shadow:4px 4px 0 #7a5d00}
+.btn.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.35)}.btn.ghost:hover{border-color:#fff}
+.heroCtas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.foot{padding:32px 0;color:#7d8187;font-size:14px;border-top:1px solid rgba(255,255,255,.06)}
+.foot .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.foot a{color:#b9bcc2}
+@media(max-width:900px){.feat,.steps{grid-template-columns:1fr 1fr}.price{grid-template-columns:1fr 1fr}.demo{grid-template-columns:1fr}.strip{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){#landing section{padding:60px 0}.feat,.steps,.price{grid-template-columns:1fr}.strip b{font-size:32px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -192,7 +249,7 @@ tr.slot td{border-top:2px solid var(--line)}
       <h1 id="tNome" style="margin-top:4px">Torneio de tênis de mesa</h1>
       <p id="tDesc">Inscreva-se, acompanhe os grupos e a chave mata-mata em tempo real.</p>
       <div class="meta" id="tMeta"></div>
-      <a class="btn hot" id="heroBtn" href="#campeonatos" hidden>Ver próximos torneios</a>
+      <div class="heroCtas" id="heroBtn" hidden><a class="btn hot big" id="heroCta" href="#" data-login="nova">Criar conta grátis</a><a class="btn ghost big" href="#campeonatos">Ver próximos torneios</a></div>
     </div>
     <svg viewBox="0 0 600 520" role="img" aria-label="Mesa de tênis de mesa em perspectiva, com raquete vermelha e bolinha em jogo">
       <defs><radialGradient id="gl"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
@@ -208,6 +265,60 @@ tr.slot td{border-top:2px solid var(--line)}
     </svg>
   </div>
 </header>
+<div id="landing" hidden>
+  <div style="background:#121315;border-block:1px solid rgba(255,255,255,.08)"><div class="strip wrap"><div><b>1 min</b><span>para criar um torneio</span></div><div><b>0</b><span>planilhas e papéis</span></div><div><b>100%</b><span>pelo celular</span></div><div><b>Grátis</b><span>no primeiro torneio</span></div></div></div>
+  <section><div class="wrap">
+    <span class="kick">Recursos</span><h2>Tudo que o seu torneio <em>precisa</em></h2>
+    <p class="lead">Do formulário de inscrição até a final, o site faz o trabalho chato e você cuida do jogo.</p>
+    <div class="feat">
+      <article><div class="ic"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></div><h3>Inscrição online</h3><p>Mande o link no grupo do clube. O jogador se inscreve sozinho, sem criar conta, com rating CBTM ou tempo de treino.</p></article>
+      <article><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div><h3>Grupos equilibrados</h3><p>Cabeças de chave distribuídos pelo nível, atletas do mesmo clube separados e nenhum grupo menor que o combinado.</p></article>
+      <article><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 4h6v6M3 20h6v-6M9 7h3v10H9M12 12h4M16 8h5v8h-5"/></svg></div><h3>Chave mata-mata</h3><p>Gerada a partir dos classificados, evitando repetir confrontos do grupo na primeira rodada. Os vencedores avançam sozinhos.</p></article>
+      <article><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Horários por mesa</h3><p>Diga quantas mesas tem e quanto dura cada jogo. A tabela de horários sai pronta, sem ninguém jogar duas partidas ao mesmo tempo.</p></article>
+      <article><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg></div><h3>Placar set a set</h3><p>Lance os pontos de cada set. A classificação calcula vitórias, saldo de sets e saldo de pontos para o desempate.</p></article>
+      <article><div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><h3>Telão e súmulas</h3><p>Coloque o telão na TV do ginásio com os próximos jogos e resultados ao vivo. Imprima as súmulas para os mesários.</p></article>
+    </div>
+  </div></section>
+  <section><div class="wrap demo">
+    <div><span class="kick">Ao vivo</span><h2>Todo mundo <em>acompanha</em> pelo celular</h2>
+      <p class="lead" style="margin-bottom:26px">Atletas, técnicos e público abrem o link e veem grupos, chave e horários atualizando na hora, sem precisar perguntar para a organização.</p>
+      <ul class="ticks"><li>Classificação atualiza a cada placar lançado</li><li>Próximos jogos com mesa e horário</li><li>Torneio concluído vai para o histórico automaticamente</li></ul></div>
+    <div class="mock" aria-hidden="true"><div class="bar"><i></i><i></i><i></i></div>
+      <table><thead><tr><th>Grupo A</th><th class="n">V</th><th class="n">Sets</th><th class="n">Pts</th></tr></thead><tbody>
+      <tr class="q"><td>Marina Souza</td><td class="n">3</td><td class="n">+7</td><td class="n">+41</td></tr>
+      <tr class="q"><td>Rafael Ito</td><td class="n">2</td><td class="n">+2</td><td class="n">+12</td></tr>
+      <tr><td>Bruno Lima</td><td class="n">1</td><td class="n">−3</td><td class="n">−18</td></tr>
+      <tr><td>Carlos Mendes</td><td class="n">0</td><td class="n">−6</td><td class="n">−35</td></tr></tbody></table>
+      <div class="live"><div><span class="dot"></span><small style="color:#8d9197">Mesa 2 · Quartas de final</small><br>Marina x Rafael</div><b>2 x 1</b></div>
+    </div>
+  </div></section>
+  <section><div class="wrap">
+    <span class="kick">Como funciona</span><h2>Do zero ao torneio em <em>3 passos</em></h2>
+    <p class="lead">Sem instalar nada e sem treinamento.</p>
+    <div class="steps"><div><h3>Crie sua conta</h3><p>Só e-mail e senha. O primeiro torneio é por nossa conta.</p></div><div><h3>Abra as inscrições</h3><p>Defina categorias, mesas e horário. Compartilhe o link no WhatsApp.</p></div><div><h3>Gere e jogue</h3><p>Um clique monta grupos, chave e horários. É só lançar os placares.</p></div></div>
+  </div></section>
+  <section id="precos"><div class="wrap">
+    <span class="kick">Preços</span><h2>Simples e <em>justo</em></h2>
+    <p class="lead">Sem mensalidade obrigatória. Pague só quando organizar.</p>
+    <div class="price" id="lPrice"></div>
+  </div></section>
+  <section><div class="wrap">
+    <span class="kick">Dúvidas</span><h2>Perguntas <em>frequentes</em></h2>
+    <div class="faq">
+      <details><summary>O jogador precisa criar conta para se inscrever?</summary><p>Não. Ele abre o link do torneio, preenche nome, clube e nível e pronto.</p></details>
+      <details><summary>Funciona sem rating da CBTM?</summary><p>Sim. Quem não tem rating informa há quanto tempo treina, e o organizador confere antes de montar os grupos.</p></details>
+      <details><summary>Posso editar os grupos e resultados depois?</summary><p>Pode. Você ajusta configurações, corrige placares e gera de novo quando precisar, tudo pela Área do organizador.</p></details>
+      <details><summary>Como faço o pagamento?</summary><p>Escolha o plano na Área do organizador e fale com a gente pelo WhatsApp. Os créditos são liberados na sua conta logo depois.</p></details>
+      <details><summary>Preciso de internet no ginásio?</summary><p>Sim, a internet do celular basta. O site é leve e funciona bem em qualquer aparelho.</p></details>
+    </div>
+  </div></section>
+  <section class="final"><div class="wrap">
+    <h2>Seu próximo torneio <em>começa aqui</em></h2>
+    <p class="lead">Crie sua conta agora e organize o primeiro torneio de graça.</p>
+    <div class="heroCtas" style="justify-content:center"><a class="btn hot big lCta" href="#" data-login="nova">Criar conta grátis</a><a class="btn ghost big" href="#campeonatos">Ver próximos torneios</a></div>
+  </div></section>
+  <footer class="foot"><div class="wrap"><span>© 2026 Torneios de Tênis de Mesa</span><a href="#campeonatos">Próximos torneios</a></div></footer>
+</div>
 <nav id="tnav" hidden><div class="wrap" id="tabs"></div></nav>
 <main class="wrap">
   <div class="note" id="conn">Conectando…</div>
@@ -479,6 +590,15 @@ function renderOrgList(){
   $('#orgTitle').textContent=tid&&torneios[tid]?'Configurando: '+torneios[tid].nome:'';
   renderConta();
 }
+
+function renderLanding(){
+  const logged=!!uid&&editor;
+  document.querySelectorAll('#heroCta,.lCta').forEach(a=>{if(logged){a.removeAttribute('data-login');a.href='#organizar';a.textContent='Ir para minha área';}else{a.setAttribute('data-login','nova');a.href='#';a.textContent='Criar conta grátis';}});
+  const P=(planos||DEF_PLANOS).itens||[];
+  const cta=logged?'<a class="btn hot" href="#organizar">Comprar na minha área</a>':'<a class="btn hot" href="#" data-login="nova">Começar</a>';
+  const card=(n,v,d,star)=>`<article class="${star?'star':''}"><h3>${esc(n)}</h3><span class="v">${esc(v)}</span><span class="muted">${esc(d)}</span>${cta}</article>`;
+  $('#lPrice').innerHTML=card('Primeiro torneio','Grátis','Para conhecer tudo, sem cartão.',false)+P.map(p=>card(p.nome,p.preco,p.tipo==='assinatura'?`Torneios ilimitados por ${p.qtd} dias.`:`${p.qtd} torneio${p.qtd>1?'s':''}, sem prazo para usar.`,p.tipo==='assinatura')).join('');
+}
 function renderHome(){
   const all=Object.entries(torneios).map(([id,t])=>({id,...DEF,...t}));const today=todayISO();
   const up=all.filter(t=>!isDone(t.id)&&(!t.data||t.data>=today)).sort((a,b)=>(a.data||'9').localeCompare(b.data||'9'));
@@ -498,9 +618,9 @@ function render(){
   document.body.classList.toggle('tv',view==='telao');
   const inT=!!tid,found=inT&&!!torneios[tid];
   const inTour=inT&&view!=='organizar';
-  const hd=document.querySelector('header');hd.classList.toggle('big',view==='inicio');hd.classList.toggle('compact',view!=='inicio');$('#heroBtn').hidden=view!=='inicio';
+  const hd=document.querySelector('header');hd.classList.toggle('big',view==='inicio');hd.classList.toggle('compact',view!=='inicio');$('#heroBtn').hidden=view!=='inicio';$('#landing').hidden=view!=='inicio';if(view==='inicio')renderLanding();
   $('#topnav').innerHTML=`<a href="#inicio" ${view==='inicio'?'aria-current="page"':''}>Início</a><a href="#campeonatos" ${view!=='inicio'&&view!=='organizar'?'aria-current="page"':''}>Próximos torneios</a>`+(editor?`<a href="${href('organizar')}" ${view==='organizar'?'aria-current="page"':''}>Área do organizador</a>`:'')+(window.authHtml?window.authHtml():'')+`<a class="cta" href="#campeonatos">INSCREVA-SE</a>`;
-  $('#eyebrow').textContent=view==='inicio'?'Torneios':view==='organizar'?'Organizador':inT?'Torneio':'Agenda';
+  $('#eyebrow').textContent=view==='inicio'?'Plataforma para organizadores':view==='organizar'?'Organizador':inT?'Torneio':'Agenda';
   $('#tnav').hidden=!inTour;
   document.querySelectorAll('#v-resumo [data-sumula]').forEach(b=>b.hidden=!admin);
   $('#tabs').innerHTML=inTour?`<a href="#campeonatos">‹ Todos</a>`+TABS.map(([v,l])=>`<a href="${href(v)}" ${view===v?'aria-current="page"':''}>${l}</a>`).join(''):'';
@@ -510,7 +630,7 @@ function render(){
   if(view==='organizar'&&found&&!admin){$('#orgNo').hidden=false;[...$('#orgT').children].forEach(c=>{if(c.id!=='orgNo')c.hidden=true});}
   else [...$('#orgT').children].forEach(c=>{if(c.id!=='orgNo')c.hidden=false});
   if(view==='organizar'&&found){const d=isDone(tid);$('#bConc').textContent=d?'Reabrir torneio':'Marcar como concluído';}
-  if(!inT){$('#tNome').textContent=view==='inicio'?SITE:'Próximos torneios';document.title=SITE;$('#tDesc').textContent=view==='inicio'?'Inscreva-se nos torneios e acompanhe grupos, chave e horários em tempo real.':'Toque num torneio para ver os detalhes e se inscrever.';
+  if(!inT){if(view==='inicio')$('#tNome').innerHTML='Seu torneio <em>organizado</em> em minutos';else $('#tNome').textContent='Próximos torneios';document.title=SITE;$('#tDesc').textContent=view==='inicio'?'Inscrições online, grupos equilibrados, chave mata-mata, horários por mesa e placar ao vivo. Tudo num só lugar, direto do celular.':'Toque num torneio para ver os detalhes e se inscrever.';
     $('#tMeta').innerHTML='';$('#status').hidden=true;renderHome();return;}
   if(ready&&!found){$('#v-'+view).hidden=true;$('#v-campeonatos').hidden=false;$('#tList').innerHTML='<div class="empty">Esse torneio não existe mais. Veja a lista de torneios.</div>';$('#tNome').textContent=SITE;return;}
   if(!cats().some(c=>slug(c)===cat))cat=slug(cats()[0]);

@@ -6,7 +6,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 const $ = s => document.querySelector(s);
 const configured = SUPABASE_URL && SUPABASE_ANON_KEY;
-const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true } }) : null;
 
 let session = null;
 if (sb) {

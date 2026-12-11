@@ -10,7 +10,7 @@ Site para organizar torneios de tênis de mesa: inscrições, grupos, mata-mata,
 1. Crie uma conta grátis em https://supabase.com e clique em **New project**. Região sugerida: São Paulo.
 2. Vá em **SQL Editor > New query**, cole o conteúdo de `supabase/schema.sql` e clique em **Run**.
 3. Para trazer os torneios do site antigo, faça o mesmo com `supabase/seed.sql`.
-4. Em **Project Settings > API**, copie a **Project URL** e a chave **anon public** e coloque as duas em `config.js`.
+4. Em **Project Settings > API**, copie a **Project URL** e a chave **publishable** (ou anon public) e coloque as duas em `config.js`.
 5. Em **Authentication > URL Configuration**, coloque o endereço do site (por exemplo `https://torneios.vercel.app`) em **Site URL** e em **Redirect URLs**.
 
 ### 2. Vercel (publicação)

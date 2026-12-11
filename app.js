@@ -1,7 +1,7 @@
 // Camada de dados do site: liga a página ao Supabase.
 // A página foi escrita com uma API de documentos (doc/collection/onSnapshot);
 // este arquivo implementa essa API em cima da tabela "docs" do Supabase.
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 const $ = s => document.querySelector(s);

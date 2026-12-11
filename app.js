@@ -62,8 +62,13 @@ async function watchTorneio(tid) {
 }
 async function contagens() {
   if (!sb) return {};
-  const data = await check(await sb.rpc('contagens'));
-  const o = {}; (data || []).forEach(r => o[r.tid] = +r.n); return o;
+  const o = {};
+  const res = await sb.rpc('contagens');
+  if (!res.error) { (res.data || []).forEach(r => o[r.tid] = +r.n); return o; }
+  // Banco sem a função nova (schema.sql antigo): conta baixando as inscrições.
+  const data = await check(await sb.from('docs').select('data').eq('col', 'inscricoes').limit(10000));
+  data.forEach(r => Object.entries((r.data && r.data.torneios) || {}).forEach(([k, v]) => { if (v && typeof v === 'object') o[k] = (o[k] || 0) + 1; }));
+  return o;
 }
 
 const err = (code, message) => Object.assign(new Error(message), { code });
